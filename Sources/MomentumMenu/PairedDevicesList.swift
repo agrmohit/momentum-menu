@@ -193,7 +193,7 @@ private struct PillStyle: ButtonStyle {
 /// What a paired device is, for its icon. The headphones report only a
 /// name, so this is guessed from it unless chosen in Settings.
 enum DeviceKind: String, CaseIterable, Identifiable {
-    case phone, tablet, laptop, desktop
+    case phone, tablet, laptop, desktop, tv
 
     var id: String { rawValue }
 
@@ -203,6 +203,7 @@ enum DeviceKind: String, CaseIterable, Identifiable {
         case .tablet: return "Tablet"
         case .laptop: return "Laptop"
         case .desktop: return "Desktop"
+        case .tv: return "TV"
         }
     }
 
@@ -212,11 +213,13 @@ enum DeviceKind: String, CaseIterable, Identifiable {
         case .tablet: return "ipad"
         case .laptop: return "laptopcomputer"
         case .desktop: return "desktopcomputer"
+        case .tv: return "tv"
         }
     }
 
     static func guess(from name: String) -> DeviceKind {
         let name = name.lowercased()
+        if name.contains("tv") { return .tv }
         // Tablets first: "Galaxy Tab" would otherwise read as a phone.
         if ["ipad", "tablet", "galaxy tab"].contains(where: name.contains) { return .tablet }
         if ["iphone", "phone", "pixel", "galaxy", "oneplus"].contains(where: name.contains) { return .phone }
