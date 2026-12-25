@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import os
 
 /// The app's three-way noise control, matching what Smart Control shows.
 /// On the wire this is two separate settings.
@@ -532,6 +533,11 @@ public final class HeadphoneController: ObservableObject {
     ///   polling passes false, so that after a deliberate hand-off the app does
     ///   not reconnect a second later and take the slot straight back.
     public func connect(userInitiated: Bool = false) async {
+        // The poll, link-ups and power-on still fire in dark wakes.
+        guard !systemAsleep else {
+            Self.power.notice("connect skipped: asleep")
+            return
+        }
         if state.releasedByUser {
             guard userInitiated else { return }
             state.releasedByUser = false
@@ -608,6 +614,37 @@ public final class HeadphoneController: ObservableObject {
         failAllPending(TransportError.notConnected)
         transport.disconnect()
         markDisconnected()
+    }
+
+    /// True from the Mac's sleep until its full wake.
+    ///
+    /// With the channel open, the headphones push an audio stop notice as the
+    /// Mac sleeps, and it lands just after and wakes it over Bluetooth. Each
+    /// dark wake restarts audio, so the next sleep sends another, and the
+    /// loop can run for hours.
+    private var systemAsleep = false
+
+    /// Sleep and wake handling, kept by macOS unlike the debug frame log, so
+    /// a night's log shows what the channel did.
+    private static let power = Logger(subsystem: "com.agrmohit.momentummenu", category: "power")
+
+    /// Closes the control channel for the Mac's sleep. Audio is unaffected.
+    public func systemWillSleep() {
+        Self.power.notice("will sleep: closing the control channel")
+        systemAsleep = true
+        // A resume armed before sleep would let the connect at wake, maybe
+        // hours later, pull the headphones from the phone.
+        wakeArmed = false
+        resumeDeadline = nil
+        disconnect()
+    }
+
+    /// Reopens the control channel after a full wake, without waking the
+    /// headphones; a release still holds.
+    public func systemDidWake() {
+        Self.power.notice("did wake: reconnecting")
+        systemAsleep = false
+        startEventConnect()
     }
 
     /// The battery and charge readings belong to the link that just closed.
