@@ -94,6 +94,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         Task { await controller.connect() }
 
+        // Dark wakes post neither notice (WWDC 2012, session 711), so the
+        // channel stays closed through them; see HeadphoneController.systemWillSleep.
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.controller.systemWillSleep() }
+        }
+        workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.controller.systemDidWake() }
+        }
+
         // Battery and mode can change from the phone app or the headset's own
         // controls; a slow poll keeps the menu honest without hammering the link.
         pollTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
