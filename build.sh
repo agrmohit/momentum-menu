@@ -92,6 +92,26 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+# Any build but a clean, tagged release names its commit, so Settings tells a
+# test build from the release. The release workflow builds the pushed tag and
+# sets GITHUB_REF_NAME, so a shallow checkout without tags still counts.
+# Without git (a source archive), nothing is stamped.
+if git rev-parse --git-dir >/dev/null 2>&1; then
+    version=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")
+    commit=$(git rev-parse --short HEAD)
+    [ -z "$(git status --porcelain)" ] || commit="$commit-dirty"
+    # Captured first: see the nm check above.
+    tags=$(git tag --points-at HEAD)
+    release=false
+    if [ "${GITHUB_REF_NAME:-}" = "v$version" ] || grep -qx "v$version" <<<"$tags"; then
+        release=true
+    fi
+    if ! $release || [[ $commit == *-dirty ]]; then
+        echo "==> Stamping commit $commit"
+        plutil -insert GitCommit -string "$commit" "$APP/Contents/Info.plist"
+    fi
+fi
+
 echo "==> Signing (ad-hoc)"
 codesign --force --sign - --timestamp=none "$APP"
 
