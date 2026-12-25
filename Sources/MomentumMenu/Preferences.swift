@@ -158,11 +158,18 @@ final class Preferences: ObservableObject {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
     }
 
-    static var build: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"
+    /// The commit build.sh stamps on any build but a clean, tagged release.
+    static var commit: String? {
+        Bundle.main.infoDictionary?["GitCommit"] as? String
     }
 
     static var displayVersion: String {
-        shortVersion == build ? shortVersion : "\(shortVersion) (\(build))"
+        versionLabel(version: shortVersion, commit: commit)
+    }
+
+    /// "2.6.0" for a release; "2.6.0 (0fff2fe)" for any other build.
+    nonisolated static func versionLabel(version: String, commit: String?) -> String {
+        guard let commit, !commit.isEmpty else { return version }
+        return "\(version) (\(commit))"
     }
 }
