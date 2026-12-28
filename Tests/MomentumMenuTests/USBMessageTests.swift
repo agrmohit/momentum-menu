@@ -25,7 +25,8 @@ final class USBMessageTests: XCTestCase {
         let hint: String
     }
 
-    private static let usbMessage = DeviceState.usbBluetoothOffMessage
+    private static let usbBluetoothOffMessage = DeviceState.usbBluetoothOffMessage
+    private static let usbNotLinkedMessage = DeviceState.usbNotLinkedMessage
     private static let usbHint = DeviceState.usbHint
     private static let turnOnHint = DeviceState.bluetoothOffHint
     private static let pairHint = DeviceState.headphonesAwayHint
@@ -35,26 +36,26 @@ final class USBMessageTests: XCTestCase {
     private static let rows: [Row] = [
         // On USB-C
         Row(name: "cable in, Bluetooth off", steps: [.plugIn, .connect(.bluetoothOff)],
-            message: usbMessage, hint: turnOnHint),
+            message: usbBluetoothOffMessage, hint: turnOnHint),
         Row(name: "cable in, tried twice", steps: [.plugIn, .connect(.bluetoothOff), .connect(.bluetoothOff)],
-            message: usbMessage, hint: turnOnHint),
+            message: usbBluetoothOffMessage, hint: turnOnHint),
         Row(name: "cable in after a failed connect", steps: [.connect(.bluetoothOff), .plugIn, .connect(.bluetoothOff)],
-            message: usbMessage, hint: turnOnHint),
+            message: usbBluetoothOffMessage, hint: turnOnHint),
         Row(name: "Bluetooth turned off while connected and on the cable",
             steps: [.connect(nil), .plugIn, .drop, .bluetoothOff],
-            message: usbMessage, hint: turnOnHint),
+            message: usbBluetoothOffMessage, hint: turnOnHint),
         Row(name: "cable in, headphones not linked", steps: [.plugIn, .connect(.notConnected)],
-            message: text(.notConnected), hint: usbHint),
+            message: usbNotLinkedMessage, hint: usbHint),
         Row(name: "cable in, never paired", steps: [.plugIn, .connect(.headphonesNotFound)],
             message: text(.headphonesNotFound), hint: usbHint),
         Row(name: "cable in, Bluetooth back on", steps: [.plugIn, .connect(.bluetoothOff), .bluetoothOn],
-            message: "Not connected.", hint: usbHint),
+            message: usbNotLinkedMessage, hint: usbHint),
         Row(name: "cable in while connected, then the link dropped", steps: [.connect(nil), .plugIn, .drop],
-            message: "Not connected.", hint: usbHint),
+            message: usbNotLinkedMessage, hint: usbHint),
         Row(name: "cable in with Bluetooth already off, no retry", steps: [.connect(.bluetoothOff), .plugIn],
-            message: usbMessage, hint: turnOnHint),
+            message: usbBluetoothOffMessage, hint: turnOnHint),
         Row(name: "cable in after Disconnect, no retry", steps: [.connect(nil), .release, .plugIn],
-            message: "Not connected.", hint: usbHint),
+            message: usbNotLinkedMessage, hint: usbHint),
         // Not on USB-C
         Row(name: "cable out with Bluetooth already off, no retry",
             steps: [.plugIn, .connect(.bluetoothOff), .unplug],

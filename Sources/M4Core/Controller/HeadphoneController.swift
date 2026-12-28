@@ -98,6 +98,7 @@ public enum DeviceSetting: CaseIterable, Sendable {
 enum AudioCodec {
     static let names = ["SBC", "AAC", "aptX", "aptX LL", "MP3", "aptX HD",
                         "FastStream", "LHDC", "aptX Adaptive", "aptX Lossless", "LC3", "USB-C"]
+    static let usb: UInt8 = 11
     static let mSBC: UInt8 = 0xF0
     static let none: UInt8 = 0xFF
 }
@@ -228,6 +229,9 @@ public struct DeviceState: Sendable {
     public var bluetoothOff = false
     /// The headphones are on this Mac's USB-C and switched on.
     public var onUSB = false
+    /// This Mac is sending them sound over Bluetooth. Read with the codec and
+    /// the device list.
+    public var macPlaysBluetooth = false
     /// Nil until read, or when the last read failed.
     public var pairedDevices: [PairedDevice]?
     /// How many devices can be connected at once; 2 on a MOMENTUM 4.
@@ -245,11 +249,16 @@ public struct DeviceState: Sendable {
     static let headphonesAwayHint = "The headphones must be paired and switched on."
     static let usbHint = "The controls need Bluetooth, even on USB-C."
     static let usbBluetoothOffMessage = "Connected by USB-C. Turn on Bluetooth to use the controls."
+    static let usbNotLinkedMessage = "Connected by USB-C, but not by Bluetooth."
 
-    /// The main line while disconnected. On USB-C with Bluetooth on, the error
-    /// stays: it may say the headphones are not paired.
+    /// The main line while disconnected. On USB-C it never says just "not
+    /// connected", which would contradict the cable. Other errors stay, as
+    /// they may say the headphones are not paired.
     public var disconnectedMessage: String {
         if onUSB, bluetoothOff { return Self.usbBluetoothOffMessage }
+        if onUSB, lastError == nil || lastError == TransportError.notConnected.errorDescription {
+            return Self.usbNotLinkedMessage
+        }
         return lastError ?? "Not connected."
     }
 
@@ -284,6 +293,22 @@ public struct DeviceState: Sendable {
     public var sampleRateLabel: String? {
         guard codecName != nil, let rate = sampleRateHz, rate > 0 else { return nil }
         return String(format: "%g kHz", Double(rate) / 1000)
+    }
+
+    /// The device whose sound is playing; nil when nothing plays or it cannot
+    /// be told.
+    ///
+    /// The headphones report the codec but not whose it is, so this rules
+    /// this Mac in or out: two devices at most are connected, and it is one.
+    public var playingDevice: PairedDevice? {
+        guard let codec, codec != AudioCodec.none,
+              let connected = pairedDevices?.filter(\.isConnected),
+              let mac = connected.first(where: \.isThisMac) else { return nil }
+        // Another computer's cable: it need not be in the Bluetooth list.
+        if codec == AudioCodec.usb { return onUSB ? mac : nil }
+        let others = connected.filter { !$0.isThisMac }
+        if macPlaysBluetooth || others.isEmpty { return mac }
+        return others.count == 1 ? others[0] : nil
     }
 
     /// "Also on iPhone", "Only this Mac" or "Connecting iPad"; nil while the
@@ -366,6 +391,9 @@ public final class HeadphoneController: ObservableObject {
     public var frameLogger: ((String) -> Void)?
 
     private let transport: GaiaTransport
+    /// Whether this Mac is playing to the Bluetooth output with the given
+    /// name. Tests pass their own.
+    private let isPlayingBluetooth: (String?) -> Bool
     /// Requests awaiting their reply, at most one per command id, each tagged
     /// with a sequence number.
     ///
@@ -435,12 +463,13 @@ public final class HeadphoneController: ObservableObject {
     var forgetPollInterval: Duration = .milliseconds(500)
 
     public convenience init() {
-        self.init(transport: RFCOMMTransport())
+        self.init(transport: RFCOMMTransport(), isPlayingBluetooth: BluetoothAudio.isPlaying)
         USBAudio.onChange { [weak self] in self?.usbChanged(connected: $0) }
     }
 
-    init(transport: GaiaTransport) {
+    init(transport: GaiaTransport, isPlayingBluetooth: @escaping (String?) -> Bool = { _ in false }) {
         self.transport = transport
+        self.isPlayingBluetooth = isPlayingBluetooth
         transport.onFrame = { [weak self] frame in
             MainActor.assumeIsolated {
                 self?.log(frame)
@@ -473,6 +502,12 @@ public final class HeadphoneController: ObservableObject {
 
     /// The headphones arrived on this Mac's USB-C, or left it.
     func usbChanged(connected: Bool) { state.onUSB = connected }
+
+    /// Reads whether this Mac is the one playing over Bluetooth, for
+    /// `DeviceState.playingDevice`.
+    private func readMacPlayback() {
+        state.macPlaysBluetooth = isPlayingBluetooth(transport.deviceName)
+    }
 
     /// The connect a link-up or power-on started, while it runs. One at a
     /// time: a second event during it has nothing to add.
@@ -744,6 +779,7 @@ public final class HeadphoneController: ObservableObject {
 
         state.batteryPercent = (try? await request(Cmd.getBattery).first).map { Int($0) }
         if let codec = try? await request(Cmd.getCodec).first { state.codec = codec }
+        readMacPlayback()
 
         var mark = changesFinished[.noiseMode]
         if let anc = try? await request(Cmd.getAncEnabled).first {
@@ -1061,6 +1097,7 @@ public final class HeadphoneController: ObservableObject {
     /// `refresh()`: the list is read on connect, on request, and on a push.
     public func refreshPairedDevices() async {
         guard state.connected else { return }
+        readMacPlayback()
         _ = await loadPairedDevices()
     }
 
@@ -1416,7 +1453,10 @@ public final class HeadphoneController: ObservableObject {
             // list whose last read failed.
             Task { [weak self] in await self?.refreshPairedDevices() }
         case Cmd.getCodec:
-            if let value = frame.payload.first { state.codec = value }
+            if let value = frame.payload.first {
+                state.codec = value
+                readMacPlayback()
+            }
         case Cmd.sampleRate:
             if frame.payload.count == 4 {
                 state.sampleRateHz = frame.payload.reduce(0) { $0 << 8 | Int($1) }

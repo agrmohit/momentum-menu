@@ -36,6 +36,7 @@ final class SnapshotRender: XCTestCase {
         full.firmware = [3, 38, 3]
         let fullFake = FakeTransport()
         fullFake.respond = { [weak fullFake] in full.respond($0, push: { fullFake?.push($0) }) }
+        // Its default codec is Bluetooth and this Mac is silent, so the phone plays.
         let fullController = HeadphoneController(transport: fullFake)
         await fullController.connect()
         device.paired = [("MacBook Pro", true), ("Name's iPhone", false), ("iPad", false), ("Office PC", false)]

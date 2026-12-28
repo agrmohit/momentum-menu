@@ -63,7 +63,7 @@ Everything you would change in Smart Control Plus day to day is here too:
 - **Noise:** Off, Adaptive or Custom with a level slider, plus anti-wind.
 - **Sound:** Sennheiser's eight equaliser presets, three of our own, five band sliders and Bass Boost.
 - **Headphones:** touch controls, on-head detection, Smart Pause, auto-answer and Comfort Calls.
-- **Devices:** the line under the battery lists your paired devices, and Settings picks an icon for each.
+- **Devices:** the line under the battery lists your paired devices and marks the one playing, and Settings picks an icon for each.
 - **USB-C:** listen over the cable and keep every control, as long as Bluetooth stays on.
 
 <details>
