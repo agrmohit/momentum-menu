@@ -11,6 +11,7 @@ struct PairedDevicesList: View {
     @ObservedObject private var preferences = Preferences.shared
     /// Awaiting a yes. Compared whole, so a re-read that changes it closes it.
     @State private var confirmingForget: PairedDevice?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var state: DeviceState { controller.state }
 
@@ -57,6 +58,13 @@ struct PairedDevicesList: View {
             Text(name.isEmpty ? "Unnamed device" : name)
                 .lineLimit(1)
                 .truncationMode(.tail)
+            if state.playingDevice == device {
+                Image(systemName: "waveform")
+                    .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
+                    .foregroundStyle(.green)
+                    .help("Playing")
+                    .accessibilityLabel("Playing")
+            }
             Spacer()
             if state.pairedAction?.deviceName == device.name {
                 ProgressView().controlSize(.small)
