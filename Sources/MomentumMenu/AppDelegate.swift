@@ -171,6 +171,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             button.toolTip = "MOMENTUM 4 — \(battery)\(charge), \(mode)"
         } else if state.releasedByUser {
             button.toolTip = "MOMENTUM 4 — disconnected from this Mac"
+        } else if state.onUSB {
+            button.toolTip = "MOMENTUM 4 — on USB-C, controls need Bluetooth"
         } else {
             button.toolTip = "MOMENTUM 4 — not connected"
         }

@@ -51,6 +51,16 @@ final class SnapshotRender: XCTestCase {
             await controller.connect()
             usbControllers.append((name, controller))
         }
+        // And with the controls up over Bluetooth, charging.
+        let wired = FakeHeadset()
+        wired.codec = 11
+        let wiredFake = FakeTransport()
+        wiredFake.respond = { [weak wiredFake] in wired.respond($0, push: { wiredFake?.push($0) }) }
+        let wiredController = HeadphoneController(transport: wiredFake)
+        await wiredController.connect()
+        wiredFake.push(Reply.notification(Cmd.chargingNotification, [1]))
+        wiredFake.push(Reply.notification(Cmd.sampleRate, [0, 0, 0xBB, 0x80]))
+        usbControllers.append(("usb-connected", wiredController))
 
         for (appearance, tag) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
             for (name, owner) in usbControllers {
