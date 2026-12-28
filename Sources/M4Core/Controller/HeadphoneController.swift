@@ -93,10 +93,11 @@ public enum DeviceSetting: CaseIterable, Sendable {
     }
 }
 
-/// Smart Control's `Sound_CodecUsed` names, by value (`m4.json`).
+/// Smart Control's `Sound_CodecUsed` names, by value (`m4.json`), plus 11,
+/// which FW 3.38.3 reports while playing over the USB-C cable.
 enum AudioCodec {
     static let names = ["SBC", "AAC", "aptX", "aptX LL", "MP3", "aptX HD",
-                        "FastStream", "LHDC", "aptX Adaptive", "aptX Lossless", "LC3"]
+                        "FastStream", "LHDC", "aptX Adaptive", "aptX Lossless", "LC3", "USB-C"]
     static let mSBC: UInt8 = 0xF0
     static let none: UInt8 = 0xFF
 }

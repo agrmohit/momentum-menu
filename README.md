@@ -64,6 +64,7 @@ Everything you would change in Smart Control Plus day to day is here too:
 - **Sound:** Sennheiser's eight equaliser presets, three of our own, five band sliders and Bass Boost.
 - **Headphones:** touch controls, on-head detection, Smart Pause, auto-answer and Comfort Calls.
 - **Devices:** the line under the battery lists your paired devices, and Settings picks an icon for each.
+- **USB-C:** listen over the cable and keep every control, as long as Bluetooth stays on.
 
 <details>
 <summary><b>🛡️ Built to be trusted</b>: allow-list, model check, tested firmware, verified builds, offline</summary>
@@ -204,7 +205,7 @@ GAIA v3 frames start `FF 03 00 LL`, then the vendor (`0x0495`) and the command i
 | --- | --- | --- |
 | Subscribe | `0x0007` | The device pushes nothing for a feature until it is registered. The app registers battery, ANC, EQ, transparency, audio (feature 4) and device management (feature 10). |
 | Battery | `0x0603` | Steps of 10 only. HFP and Qualcomm's `001D:1A01` give the same steps, so finer is not possible. |
-| Codec | `0x0800` read, `0x0880` push | One byte, Smart Control's enum: 0 SBC, 1 AAC, 2 aptX, 3 aptX LL, 5 aptX HD, 8 aptX Adaptive, 9 aptX Lossless, 10 LC3, `FF` none. 11 is seen but unexplained. |
+| Codec | `0x0800` read, `0x0880` push | One byte, Smart Control's enum: 0 SBC, 1 AAC, 2 aptX, 3 aptX LL, 5 aptX HD, 8 aptX Adaptive, 9 aptX Lossless, 10 LC3, `FF` none. 11, not in the enum, is playback over USB-C. |
 | Sample rate | `0x089A` push | u32 big-endian Hz. Covers whichever device is streaming. |
 | Noise mode table | `0x1A00` | Adaptive is written as an `[id, value]` pair, or the whole table where the pair is rejected; anti-wind always as the whole table. A write can reset the level, so the app skips no-op writes and reads the level back after the rest. |
 | EQ and bass boost | `0x10xx` | Firmware 3.x only; 2.x rejects them with `0x05`. |
