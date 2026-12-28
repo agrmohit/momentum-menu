@@ -41,7 +41,22 @@ final class SnapshotRender: XCTestCase {
         device.paired = [("MacBook Pro", true), ("Name's iPhone", false), ("iPad", false), ("Office PC", false)]
         await controller.refreshPairedDevices()
 
+        // Playing over USB-C, with Bluetooth off and with it on.
+        var usbControllers: [(String, HeadphoneController)] = []
+        for (name, error) in [("usb-bluetooth-off", TransportError.bluetoothOff), ("usb", .notConnected)] {
+            let away = FakeTransport()
+            away.connectError = error
+            let controller = HeadphoneController(transport: away)
+            controller.usbChanged(connected: true)
+            await controller.connect()
+            usbControllers.append((name, controller))
+        }
+
         for (appearance, tag) in [(NSAppearance.Name.darkAqua, "dark"), (.aqua, "light")] {
+            for (name, owner) in usbControllers {
+                try render(MenuView(controller: owner, openSettings: {}),
+                           to: "\(out)/\(name)-\(tag).png", appearance: appearance)
+            }
             try render(MenuView(controller: controller, openSettings: {}),
                        to: "\(out)/popover-\(tag).png", appearance: appearance)
             try render(SettingsView(preferences: Preferences.shared, controller: controller),

@@ -225,6 +225,8 @@ public struct DeviceState: Sendable {
     public var lastError: String?
     /// The last connect failed because Bluetooth itself is off.
     public var bluetoothOff = false
+    /// The headphones are on this Mac's USB-C and switched on.
+    public var onUSB = false
     /// Nil until read, or when the last read failed.
     public var pairedDevices: [PairedDevice]?
     /// How many devices can be connected at once; 2 on a MOMENTUM 4.
@@ -240,11 +242,21 @@ public struct DeviceState: Sendable {
 
     static let bluetoothOffHint = "Use Control Center or System Settings > Bluetooth."
     static let headphonesAwayHint = "The headphones must be paired and switched on."
+    static let usbHint = "The controls need Bluetooth, even on USB-C."
+    static let usbBluetoothOffMessage = "Connected by USB-C. Turn on Bluetooth to use the controls."
 
-    /// The line under the error while disconnected. Pairing advice is wrong
+    /// The main line while disconnected. On USB-C with Bluetooth on, the error
+    /// stays: it may say the headphones are not paired.
+    public var disconnectedMessage: String {
+        if onUSB, bluetoothOff { return Self.usbBluetoothOffMessage }
+        return lastError ?? "Not connected."
+    }
+
+    /// The line under the message while disconnected. Pairing advice is wrong
     /// when Bluetooth is off: the pairing is still there.
     public var disconnectedHint: String {
-        bluetoothOff ? Self.bluetoothOffHint : Self.headphonesAwayHint
+        if bluetoothOff { return Self.bluetoothOffHint }
+        return onUSB ? Self.usbHint : Self.headphonesAwayHint
     }
 
     /// "Charging", "Charged", or nothing at all when running on battery.
@@ -423,6 +435,7 @@ public final class HeadphoneController: ObservableObject {
 
     public convenience init() {
         self.init(transport: RFCOMMTransport())
+        USBAudio.onChange { [weak self] in self?.usbChanged(connected: $0) }
     }
 
     init(transport: GaiaTransport) {
@@ -456,6 +469,9 @@ public final class HeadphoneController: ObservableObject {
             }
         }
     }
+
+    /// The headphones arrived on this Mac's USB-C, or left it.
+    func usbChanged(connected: Bool) { state.onUSB = connected }
 
     /// The connect a link-up or power-on started, while it runs. One at a
     /// time: a second event during it has nothing to add.
