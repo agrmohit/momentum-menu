@@ -120,7 +120,7 @@ private struct BatteryHeader: View {
                     Text("\(number)\(unit)")
                         .monospacedDigit()
                 } else {
-                    Text(state.connected ? "Battery unknown" : "Not connected")
+                    Text(state.connected ? "Battery unknown" : state.onUSB ? "On USB-C" : "Not connected")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -295,13 +295,14 @@ private struct DisconnectedPanel: View {
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(state.lastError ?? "Not connected.")
+                Text(state.disconnectedMessage)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(state.disconnectedHint)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Button(state.releasedByUser ? "Reconnect" : "Try Again") {
